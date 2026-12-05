@@ -1,4 +1,11 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { extname, join } from "node:path";
+
 export type FeishuImageInput = { type: "image"; data: string; mimeType: string };
+
+export const FEISHU_TEMP_DIR = join(homedir(), ".feishu-temp");
 
 const SUPPORTED_IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
 const SUPPORTED_TEXT_EXT = new Set([
@@ -13,6 +20,23 @@ const SUPPORTED_TEXT_EXT = new Set([
 const SUPPORTED_TEXT_BASENAME = new Set(["dockerfile", "makefile", ".gitignore"]);
 const MAX_TEXT_FILE_BYTES = 800_000;
 const MAX_TEXT_FILE_CHARS = 16_000;
+
+export async function saveFeishuFile(
+  bytes: Buffer,
+  fileName?: string,
+  dir: string = FEISHU_TEMP_DIR,
+): Promise<string> {
+  await mkdir(dir, { recursive: true });
+  const target = join(dir, `${randomUUID()}${fileExtension(fileName)}`);
+  await writeFile(target, bytes, { mode: 0o600 });
+  return target;
+}
+
+function fileExtension(fileName?: string) {
+  if (!fileName) return "";
+  const ext = extname(fileName);
+  return /^\.[A-Za-z0-9]{1,16}$/.test(ext) ? ext.toLowerCase() : "";
+}
 
 export function isSupportedImageMime(mimeType: string | undefined): mimeType is string {
   return Boolean(mimeType && SUPPORTED_IMAGE_MIME.has(mimeType));

@@ -1,4 +1,4 @@
-import { detectCodeLanguage, decodeTextFile, detectImageMime, type FeishuImageInput, isSupportedImageMime, isSupportedTextFile } from "./attachments.ts";
+import { detectCodeLanguage, decodeTextFile, detectImageMime, type FeishuImageInput, isSupportedImageMime, isSupportedTextFile, saveFeishuFile } from "./attachments.ts";
 import { buildModelCard, buildResumeCard, buildThinkingCard } from "./cards.ts";
 import type { ConversationRuntime } from "./runtime.ts";
 import { claimFeishuMessage, markFeishuMessage } from "./dedupe-store.ts";
@@ -375,10 +375,6 @@ export class FeishuMessageHandler {
       }
 
       const fileName = attachment.fileName || "unnamed";
-      if (!isSupportedTextFile(fileName)) {
-        downloadErrors.push(`文件类型不支持：${fileName}`);
-        continue;
-      }
       if (!transport) {
         downloadErrors.push(`飞书连接不可用，文件无法下载：${fileName}`);
         continue;
@@ -386,17 +382,26 @@ export class FeishuMessageHandler {
       try {
         const resource = await withTimeout(
           transport.downloadMessageResource(msg.messageId, attachment.fileKey, "file"),
-          15000,
+          60000,
           `文件下载超时：${fileName}`,
         );
-        const decoded = decodeTextFile(fileName, resource.bytes);
-        if (!decoded.ok) {
-          downloadErrors.push(`文件无法按文本读取：${fileName}`);
-          continue;
+        const savedPath = await saveFeishuFile(resource.bytes, attachment.fileName);
+        debugLog("feishu.file.saved", {
+          messageId: msg.messageId,
+          fileKey: attachment.fileKey,
+          fileName: attachment.fileName,
+          path: savedPath,
+          size: resource.bytes.length,
+        });
+        const header = `[Feishu file: ${fileName}] saved at: ${savedPath}`;
+        const decoded = isSupportedTextFile(fileName) ? decodeTextFile(fileName, resource.bytes) : undefined;
+        if (decoded?.ok) {
+          const language = detectCodeLanguage(fileName);
+          const suffix = decoded.truncated ? "\n[内容过长，已截断]" : "";
+          fileSections.push(`${header}\n\`\`\`${language}\n${decoded.text}${suffix}\n\`\`\``);
+        } else {
+          fileSections.push(header);
         }
-        const language = detectCodeLanguage(fileName);
-        const suffix = decoded.truncated ? "\n[内容过长，已截断]" : "";
-        fileSections.push(`[Feishu file: ${fileName}]\n\`\`\`${language}\n${decoded.text}${suffix}\n\`\`\``);
       } catch (error) {
         downloadErrors.push(error instanceof Error ? error.message : `文件下载失败：${fileName}`);
       }

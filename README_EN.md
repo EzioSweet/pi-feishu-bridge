@@ -24,7 +24,7 @@ Bilibili: <https://space.bilibili.com/4489397>
 - Group chat policies:
   - `open`: reply directly in groups and topics without an @; you still need to manually enable the "**receive all messages in group chats**" permission for the bot in the Feishu developer console
   - `mention`: reply only when the bot is `@`-mentioned, a keyword matches, or someone replies to a bot message (the latter two are optional)
-- Attachment inputs including images, code files, and text files; image understanding depends on whether the selected model supports images
+- Attachment inputs including images, code files, text files, and arbitrary files; image understanding depends on whether the selected model supports images, while other files are saved to `~/.feishu-temp/` and passed to Pi as inline paths
 - Parse Feishu interactive alert cards; when replying to a message or card, the original content can be passed to Pi together
 - Group keyword triggers, and follow-up questions by replying to bot messages
 - Switch the model, workspace, past sessions, and thinking level of the current conversation inside Feishu
@@ -308,13 +308,14 @@ The hot-updatable scope only includes `groupPolicy`, `groupKeywords`, `groupAlso
 | `~/.pi/agent/feishu/debug.log`   | Debug log              |
 | `~/.pi/agent/locks.json`         | Owner lock of the current Feishu connection   |
 | `~/.pi/agent/sessions/`          | Pi session files for each Feishu chat |
+| `~/.feishu-temp/`                | File attachments received from Feishu (UUID names, original extensions preserved) |
 
 ***
 
 ## Notes
 
 - Whether images can be recognized depends on whether the selected model supports image input.
-- Image and text/code file inputs are existing capabilities; interactive card parsing and reply-context expansion are capabilities added in newer versions.
+- Image and text/code file inputs are existing capabilities; arbitrary file attachments are first saved to `~/.feishu-temp/` and their absolute paths are added to the context for Pi to read with its tools; interactive card parsing and reply-context expansion are capabilities added in newer versions.
 - When you "reply" to a message or card, Pi sees the original content plus your new question; this does not re-send the original message to the group.
 - `/feishu reset` only clears config and mappings; it never deletes session history.
 - Tasks created from TUI, CLI, or other channels are not proactively pushed to Feishu.
