@@ -14,7 +14,7 @@ const modelRuntimeExtensionPath = join(repoRoot, "test/fixtures/model-runtime-ex
 const settleExtensionPath = join(repoRoot, "test/fixtures/settle-extension.ts");
 
 function runFeishuCommand(command, extraExtensions = [], setup) {
-  const homeDir = mkdtempSync(join(tmpdir(), "ax-feishu-bridge-test-"));
+  const homeDir = mkdtempSync(join(tmpdir(), "pi-feishu-bridge-test-"));
   const agentDir = join(homeDir, ".pi", "agent");
   const isolatedEnv = { ...process.env };
   for (const key of Object.keys(isolatedEnv)) {
