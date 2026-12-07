@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildThinkingCard, parseThinkingActionValue } from "../src/feishu/cards.mjs";
+import { getCommandList, parseBotCommand } from "../src/feishu/messages.mjs";
+import { normalizeThinkingLevels } from "../src/feishu/thinking.mjs";
+test("/thinking is recognized and documented", () => {
+    assert.deepEqual(parseBotCommand(" /thinking "), { name: "thinking" });
+    assert.match(getCommandList(), /\/thinking — 调整当前会话的思考强度/);
+});
+test("thinking card displays Pi values exactly, including max", () => {
+    const levels = ["off", "low", "high", "max"];
+    const card = buildThinkingCard("p2p:user", { provider: "deepseek", id: "deepseek-v4-flash" }, {
+        currentLevel: "max",
+        availableLevels: levels,
+        available: true,
+    });
+    assert.equal(card.header.title.content, "调整思考强度");
+    assert.match(card.elements[0].content, /Current: \*\*max\*\*/);
+    const buttons = card.elements
+        .filter((element) => element.tag === "action")
+        .flatMap((element) => element.actions);
+    assert.deepEqual(buttons.map((button) => button.text.content), levels);
+    assert.deepEqual(buttons.map((button) => button.value.level), levels);
+    assert.equal(buttons.find((button) => button.value.level === "max").type, "primary");
+    assert.equal(buttons.every((button) => button.value.action === "pi_feishu_select_thinking"), true);
+});
+test("unknown future Pi values are preserved instead of filtered", () => {
+    const levels = normalizeThinkingLevels(["off", "provider-ultra", "max", "provider-ultra", ""]);
+    assert.deepEqual(levels, ["off", "provider-ultra", "max"]);
+    const card = buildThinkingCard("p2p:user", { provider: "example", id: "future-model" }, {
+        currentLevel: "provider-ultra",
+        availableLevels: levels,
+        available: true,
+    });
+    const buttons = card.elements
+        .filter((element) => element.tag === "action")
+        .flatMap((element) => element.actions);
+    assert.deepEqual(buttons.map((button) => button.text.content), levels);
+    assert.equal(buttons.find((button) => button.value.level === "provider-ultra").type, "primary");
+});
+test("thinking action payload keeps any non-empty Pi value for server-side revalidation", () => {
+    assert.deepEqual(parseThinkingActionValue({
+        action: "pi_feishu_select_thinking",
+        key: "p2p:user",
+        level: "max",
+    }), { key: "p2p:user", level: "max" });
+    assert.deepEqual(parseThinkingActionValue({
+        action: "pi_feishu_select_thinking",
+        key: "p2p:user",
+        level: "provider-ultra",
+    }), { key: "p2p:user", level: "provider-ultra" });
+    assert.equal(parseThinkingActionValue({ action: "pi_feishu_select_thinking", key: "p2p:user", level: "" }), undefined);
+    assert.equal(parseThinkingActionValue({ action: "pi_feishu_select_model", key: "p2p:user", level: "high" }), undefined);
+});
+test("unavailable Pi capability does not invent a fallback option", () => {
+    const card = buildThinkingCard("p2p:user", { provider: "example", id: "legacy" }, {
+        currentLevel: undefined,
+        availableLevels: [],
+        available: false,
+    });
+    assert.match(card.elements[0].content, /未显示任何猜测的选项/);
+    assert.equal(card.elements.some((element) => element.tag === "action"), false);
+});

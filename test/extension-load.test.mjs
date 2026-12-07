@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const codingAgentEntry = fileURLToPath(import.meta.resolve("@earendil-works/pi-coding-agent"));
 const piCli = join(dirname(codingAgentEntry), "cli.js");
-const extensionPath = join(repoRoot, ".pi/extensions/feishu/index.ts");
-const modelRuntimeExtensionPath = join(repoRoot, "test/fixtures/model-runtime-extension.ts");
-const settleExtensionPath = join(repoRoot, "test/fixtures/settle-extension.ts");
+const extensionPath = join(repoRoot, ".pi/extensions/feishu/index.mjs");
+const modelRuntimeExtensionPath = join(repoRoot, "test/fixtures/model-runtime-extension.mjs");
+const settleExtensionPath = join(repoRoot, "test/fixtures/settle-extension.mjs");
 
 function runFeishuCommand(command, extraExtensions = [], setup) {
   const homeDir = mkdtempSync(join(tmpdir(), "pi-feishu-bridge-test-"));

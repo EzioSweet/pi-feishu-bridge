@@ -40,22 +40,19 @@
     "@types/qrcode-terminal": "^0.12.2"
   },
   "exports": {
-    "./pi": "./src/adapters/pi/index.ts"
+    "./pi": "./src/adapters/pi/index.mjs"
   },
   "files": [
     "src",
-    "lib",
     ".pi"
   ],
   "pi": {
     "extensions": [
-      "./.pi/extensions/feishu/index.ts"
+      "./.pi/extensions/feishu/index.mjs"
     ]
   },
   "scripts": {
-    "check": "tsrs --noEmit",
-    "build": "tsrs -p tsconfig.build.json",
-    "prepublishOnly": "npm run build",
-    "test": "node --experimental-strip-types --experimental-transform-types --import ./test/register.mjs --test test/*.test.mjs test/*.test.ts"
+    "check": "tsrs -p jsconfig.json",
+    "test": "node --test test/*.test.mjs"
   }
 }
