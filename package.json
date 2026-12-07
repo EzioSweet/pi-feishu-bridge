@@ -55,7 +55,7 @@
   "scripts": {
     "check": "tsrs --noEmit",
     "build": "tsrs -p tsconfig.build.json",
-    "prepare": "npm run build",
+    "prepublishOnly": "npm run build",
     "test": "node --experimental-strip-types --experimental-transform-types --import ./test/register.mjs --test test/*.test.mjs test/*.test.ts"
   }
 }
