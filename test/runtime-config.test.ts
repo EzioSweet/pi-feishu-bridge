@@ -38,7 +38,7 @@ test("isRuntimeConfigKey only allows whitelist", () => {
   assert.equal(isRuntimeConfigKey("ignoreBotMessages"), true);
   assert.equal(isRuntimeConfigKey("appId"), false);
   assert.equal(isRuntimeConfigKey("appSecret"), false);
-  assert.equal(isRuntimeConfigKey("cardActionMode"), false);
+  assert.equal(isRuntimeConfigKey("domain"), false);
   assert.ok(RUNTIME_CONFIG_KEYS.includes("reactEmoji"));
 });
 

@@ -20,6 +20,7 @@ B站：<https://space.bilibili.com/4489397>
 ## 主要能力
 
 - 通过扫码快速创建飞书/Lark 机器人，减少手动配置
+- 飞书事件和卡片回调统一走 WebSocket 长连接，无需公网地址或端口映射
 - 支持私聊、群聊、群话题分别维护独立的 Pi 会话
 - 支持群聊策略：
   - `open`：群里和话题里可直接回复，不需要 @，还需手动在飞书开发者后台开启机器人“**获取群组中所有消息”的权限**
@@ -67,6 +68,8 @@ pi install git:github.com/EzioSweet/pi-feishu-bridge
 推荐选择“扫码自动创建飞书助手”，按提示扫描终端里的二维码即可。
 
 如果你已经有现成的飞书/Lark 应用，也可以选择手动填写 App ID 和 App Secret。
+
+事件订阅和卡片回调统一使用长连接模式，不需要公网地址、端口映射或内网穿透；飞书开发者后台里的“事件与回调”也请选择长连接。
 
 #### 3. 启动桥接
 
@@ -253,10 +256,6 @@ Windows PATH 加入 C:\Program Files\Git\bin
 | `FEISHU_LANGUAGE`     | `zh` 或 `en`                   |
 | `FEISHU_REACT_EMOJI`  | 收到消息时的表情回应，默认 `Get`      |
 | `FEISHU_AUTO_START`   | `1` 或 `0`                     |
-| `FEISHU_CARD_ACTION_MODE` | `webhook` 或 `ws`，默认 `webhook` |
-| `FEISHU_CARD_ACTION_WEBHOOK_HOST` | 卡片回调监听地址，默认 `0.0.0.0` |
-| `FEISHU_CARD_ACTION_WEBHOOK_PORT` | 卡片回调端口，默认 `3001` |
-| `FEISHU_CARD_ACTION_WEBHOOK_PATH` | 卡片回调路径，默认 `/webhook/card` |
 | `FEISHU_PROMPT_NOTIFY_SEC` | 长任务超过多少秒后在飞书发一条“仍在处理中”提示，默认 `180`，`0` 关闭 |
 | `FEISHU_PROMPT_TIMEOUT_SEC` | 任务硬超时秒数，超时后中止任务并报失败，默认 `0`（不设硬超时，长期运行也不会被报失败） |
 | `FEISHU_PARSE_INTERACTIVE_CARDS` | 是否把 interactive 卡片转为 Pi 可读文字，默认 `true` |
@@ -321,8 +320,7 @@ Windows PATH 加入 C:\Program Files\Git\bin
 - 从 TUI、CLI 或其他渠道创建的任务，不会主动发到飞书。
 - `/workspace` 当前只支持绝对路径，或 `~/` 开头的路径。
 - `/resume` 默认先显示当前项目的最近历史会话，也可以在卡片里切到“全部会话”并翻页浏览。
-- 卡片按钮现在优先走 webhook 回包模式；如果你还想临时沿用旧的 WS 更新方式，可以把 `FEISHU_CARD_ACTION_MODE` 设成 `ws`。
-- 卡片回调默认监听 `0.0.0.0:3001/webhook/card`，需要在飞书开发者后台把交互卡片回调地址指到一个外部可访问的 URL。
+- 事件订阅和卡片回调都走 WebSocket 长连接，不需要监听端口或配置回调地址；飞书开发者后台的“事件与回调”请选择长连接模式。
 
 ***
 

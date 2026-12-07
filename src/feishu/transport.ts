@@ -8,7 +8,6 @@ import {
 import { buildMarkdownCardParts, buildPostMessages, chooseMessageMode } from "./rich-text.ts";
 import { withRetry } from "./retry.ts";
 import { extractTextFromMsgType } from "./interactive-card.ts";
-import { FeishuCardActionWebhook } from "./card-action-webhook.ts";
 
 const TEXT_CHUNK_MAX_BYTES = 120 * 1024;
 
@@ -22,7 +21,6 @@ export class BotUnavailableError extends Error {
 export class FeishuTransport {
   private sdkClient: any;
   private wsClient: any;
-  private cardActionWebhook: FeishuCardActionWebhook | undefined;
   private running = false;
   private botOpenId: string | undefined;
   private readonly chatModeCache = new Map<string, "p2p" | "group" | "topic">();
@@ -80,24 +78,10 @@ export class FeishuTransport {
       "im.chat.member.bot.added_v1": async () => undefined,
     });
 
-    // Always register the WS card action handler. When the app is connected
-    // via WebSocket (which is always the case with WSClient), the Feishu
-    // platform delivers card action callbacks through the WS channel.
-    // Without this handler the EventDispatcher returns an invalid response
-    // to the platform, causing error 200672 on the client.
+    // Card actions arrive over the same WebSocket connection as message events.
     dispatcher.register({
       "card.action.trigger": async (data: unknown) => this.handleCardAction(data),
     });
-
-    // Optional webhook server as a backup delivery channel (only used when
-    // the developer console is explicitly configured for webhook delivery).
-    if (this.cardActionMode() === "webhook") {
-      this.cardActionWebhook = new FeishuCardActionWebhook(this.config, async (action) => this.handleCardActionAction(action, "webhook"));
-      await this.cardActionWebhook.start();
-      debugLog("feishu.card.webhook.endpoint", {
-        endpoint: this.cardActionWebhook.getEndpointLabel(),
-      });
-    }
 
     this.wsClient = new lark.WSClient({
       appId: this.config.appId,
@@ -111,8 +95,7 @@ export class FeishuTransport {
       this.wsClient.start({ eventDispatcher: dispatcher });
     } catch (error) {
       this.running = false;
-      try { await this.cardActionWebhook?.stop(); } catch {}
-      this.cardActionWebhook = undefined;
+      this.wsClient = undefined;
       throw error;
     }
   }
@@ -120,8 +103,7 @@ export class FeishuTransport {
   async stop() {
     this.running = false;
     try { await this.wsClient?.stop?.(); } catch {}
-    try { await this.cardActionWebhook?.stop(); } catch {}
-    this.cardActionWebhook = undefined;
+    this.wsClient = undefined;
   }
 
   isRunning() {
@@ -250,7 +232,7 @@ export class FeishuTransport {
       operatorOpenId,
       token: typeof data?.token === "string" ? data.token : undefined,
       value: data?.action?.value,
-    }, "ws");
+    });
     // The WSClient sends the return value back to the Feishu platform as
     // the card callback response. It must use the wrapped format:
     //   { "card": { "type": "raw", "data": { ... card JSON ... } } }
@@ -260,14 +242,10 @@ export class FeishuTransport {
     return result;
   }
 
-  private async handleCardActionAction(action: FeishuCardAction, mode: "ws" | "webhook") {
+  private async handleCardActionAction(action: FeishuCardAction) {
     // 仅返回回调响应即可；不要再 im.message.patch 一份 schema 1.0，
     // 否则会把 CardKit schema 2.0 卡改坏（200830 / 前端 200671）。
     return this.onCardAction(action);
-  }
-
-  private cardActionMode() {
-    return this.config.cardActionMode || "webhook";
   }
 
   private isMentioned(message: any): boolean {

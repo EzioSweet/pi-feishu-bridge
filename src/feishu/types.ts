@@ -1,6 +1,5 @@
 export type Domain = "feishu" | "lark";
 export type GroupPolicy = "open" | "mention";
-export type CardActionMode = "webhook" | "ws";
 
 export type FeishuConfig = {
   appId: string;
@@ -19,10 +18,6 @@ export type FeishuConfig = {
   groupAlsoOnReply?: boolean;
   /** 是否忽略 sender_type=bot 的消息；默认 true */
   ignoreBotMessages?: boolean;
-  cardActionMode?: CardActionMode;
-  cardActionWebhookHost?: string;
-  cardActionWebhookPort?: number;
-  cardActionWebhookPath?: string;
   language?: "zh" | "en";
   reactEmoji?: string;
   autoStart?: boolean;

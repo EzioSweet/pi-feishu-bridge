@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseGroupKeywords } from "./group-trigger.ts";
 import { applyRuntimeOverrides, getRuntimeOverrides } from "./runtime-config.ts";
-import type { CardActionMode, Domain, FeishuConfig, GroupPolicy } from "./types.ts";
+import type { Domain, FeishuConfig, GroupPolicy } from "./types.ts";
 
 export const ROOT_DIR = join(homedir(), ".pi", "agent", "feishu");
 
@@ -31,10 +31,6 @@ export const DEFAULT_CONFIG: Pick<
   | "groupKeywords"
   | "groupAlsoOnReply"
   | "ignoreBotMessages"
-  | "cardActionMode"
-  | "cardActionWebhookHost"
-  | "cardActionWebhookPort"
-  | "cardActionWebhookPath"
   | "language"
   | "reactEmoji"
   | "autoStart"
@@ -58,10 +54,6 @@ export const DEFAULT_CONFIG: Pick<
   groupKeywords: [],
   groupAlsoOnReply: false,
   ignoreBotMessages: true,
-  cardActionMode: "webhook",
-  cardActionWebhookHost: "0.0.0.0",
-  cardActionWebhookPort: 3001,
-  cardActionWebhookPath: "/webhook/card",
   language: "zh",
   reactEmoji: "Get",
   autoStart: true,
@@ -200,10 +192,6 @@ export function loadBaseConfig(): FeishuConfig | undefined {
       groupKeywords: parseGroupKeywords(env("GROUP_KEYWORDS")),
       groupAlsoOnReply: parseBool(env("GROUP_ALSO_ON_REPLY"), DEFAULT_CONFIG.groupAlsoOnReply!),
       ignoreBotMessages: parseBool(env("IGNORE_BOT_MESSAGES"), DEFAULT_CONFIG.ignoreBotMessages!),
-      cardActionMode: parseCardActionMode(env("CARD_ACTION_MODE")) || DEFAULT_CONFIG.cardActionMode,
-      cardActionWebhookHost: env("CARD_ACTION_WEBHOOK_HOST")?.trim() || DEFAULT_CONFIG.cardActionWebhookHost,
-      cardActionWebhookPort: parsePort(env("CARD_ACTION_WEBHOOK_PORT")) ?? DEFAULT_CONFIG.cardActionWebhookPort,
-      cardActionWebhookPath: normalizeWebhookPath(env("CARD_ACTION_WEBHOOK_PATH")) || DEFAULT_CONFIG.cardActionWebhookPath,
       language: (env("LANGUAGE") as "zh" | "en") || DEFAULT_CONFIG.language,
       reactEmoji: env("REACT_EMOJI") || DEFAULT_CONFIG.reactEmoji,
       autoStart: env("AUTO_START") ? env("AUTO_START") !== "0" : DEFAULT_CONFIG.autoStart,
@@ -234,10 +222,6 @@ export function loadBaseConfig(): FeishuConfig | undefined {
     groupKeywords: parseGroupKeywords(cfg.groupKeywords),
     groupAlsoOnReply: parseBool(cfg.groupAlsoOnReply, DEFAULT_CONFIG.groupAlsoOnReply!),
     ignoreBotMessages: parseBool(cfg.ignoreBotMessages, DEFAULT_CONFIG.ignoreBotMessages!),
-    cardActionMode: parseCardActionMode(cfg.cardActionMode) || DEFAULT_CONFIG.cardActionMode,
-    cardActionWebhookHost: cfg.cardActionWebhookHost || DEFAULT_CONFIG.cardActionWebhookHost,
-    cardActionWebhookPort: typeof cfg.cardActionWebhookPort === "number" ? cfg.cardActionWebhookPort : DEFAULT_CONFIG.cardActionWebhookPort,
-    cardActionWebhookPath: normalizeWebhookPath(cfg.cardActionWebhookPath) || DEFAULT_CONFIG.cardActionWebhookPath,
     language: cfg.language || DEFAULT_CONFIG.language,
     reactEmoji: cfg.reactEmoji || DEFAULT_CONFIG.reactEmoji,
     autoStart: cfg.autoStart ?? DEFAULT_CONFIG.autoStart,
@@ -256,24 +240,6 @@ export function loadBaseConfig(): FeishuConfig | undefined {
     streamMinChars: cfg.streamMinChars,
     streamMaxBodyChars: cfg.streamMaxBodyChars,
   });
-}
-
-function parseCardActionMode(value: unknown): CardActionMode | undefined {
-  if (value !== "webhook" && value !== "ws") return undefined;
-  return value;
-}
-
-function parsePort(value: string | undefined) {
-  if (!value) return undefined;
-  const port = Number.parseInt(value, 10);
-  if (!Number.isFinite(port) || port <= 0 || port > 65535) return undefined;
-  return port;
-}
-
-function normalizeWebhookPath(value: string | undefined) {
-  const trimmed = value?.trim();
-  if (!trimmed) return undefined;
-  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
 }
 
 export function mask(s: string) {

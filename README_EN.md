@@ -20,6 +20,7 @@ Bilibili: <https://space.bilibili.com/4489397>
 ## Key Features
 
 - Create a Feishu/Lark bot quickly by scanning a QR code — minimal manual setup
+- Event subscriptions and card callbacks both use the WebSocket long connection, so no public URL or port mapping is needed
 - Separate Pi sessions for DMs, group chats, and group topics
 - Group chat policies:
   - `open`: reply directly in groups and topics without an @; you still need to manually enable the "**receive all messages in group chats**" permission for the bot in the Feishu developer console
@@ -67,6 +68,8 @@ Run inside Pi:
 It is recommended to choose "scan QR code to auto-create the Feishu assistant" and scan the QR code in the terminal as prompted.
 
 If you already have an existing Feishu/Lark app, you can also enter the App ID and App Secret manually.
+
+Event subscriptions and card callbacks both use long-connection mode, so no public URL, port forwarding, or tunnel is required; choose long connection under "Events & Callbacks" in the Feishu developer console.
 
 #### 3. Start the Bridge
 
@@ -253,10 +256,6 @@ It can also be configured via environment variables:
 | `FEISHU_LANGUAGE`     | `zh` or `en`                   |
 | `FEISHU_REACT_EMOJI`  | Emoji reaction on message received, default `Get`      |
 | `FEISHU_AUTO_START`   | `1` or `0`                     |
-| `FEISHU_CARD_ACTION_MODE` | `webhook` or `ws`, default `webhook` |
-| `FEISHU_CARD_ACTION_WEBHOOK_HOST` | Card callback listen address, default `0.0.0.0` |
-| `FEISHU_CARD_ACTION_WEBHOOK_PORT` | Card callback port, default `3001` |
-| `FEISHU_CARD_ACTION_WEBHOOK_PATH` | Card callback path, default `/webhook/card` |
 | `FEISHU_PROMPT_NOTIFY_SEC` | After a long task exceeds this many seconds, send a "still processing" notice in Feishu, default `180`, `0` disables |
 | `FEISHU_PROMPT_TIMEOUT_SEC` | Hard timeout in seconds; the task is aborted and reported failed on timeout, default `0` (no hard timeout — even long-running tasks won't be reported failed) |
 | `FEISHU_PARSE_INTERACTIVE_CARDS` | Whether to convert interactive cards into text Pi can read, default `true` |
@@ -321,8 +320,7 @@ The hot-updatable scope only includes `groupPolicy`, `groupKeywords`, `groupAlso
 - Tasks created from TUI, CLI, or other channels are not proactively pushed to Feishu.
 - `/workspace` currently only supports absolute paths, or paths starting with `~/`.
 - `/resume` first shows the recent sessions of the current project by default; you can switch to "all sessions" in the card and page through them.
-- Card buttons now prefer webhook response mode; if you want to temporarily keep the older WS update flow, set `FEISHU_CARD_ACTION_MODE` to `ws`.
-- The card callback listens on `0.0.0.0:3001/webhook/card` by default; you need to point the interactive card callback URL to an externally reachable URL in the Feishu developer console.
+- Event subscriptions and card callbacks both use the WebSocket long connection, so no listening port or callback URL is needed; choose long-connection mode under "Events & Callbacks" in the Feishu developer console.
 
 ***
 
